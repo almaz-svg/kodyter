@@ -272,7 +272,22 @@
 .portal-shift-error { font-size: 13px; color: #c0392b; }
 .portal-shift-start { background: var(--portal-green); border-color: var(--portal-green); color: #fff; white-space: nowrap; }
 .portal-shift-end { white-space: nowrap; }
+.portal-shift-plan { white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }
 .portal-shift-blocked { padding: 24px; text-align: center; color: #888; font-size: 14px; }
+.portal-order-plan { margin-bottom: 36px; padding: 26px; background: #fff; border: 1px solid var(--portal-line); border-radius: 8px; }
+.portal-order-plan .portal-section-title { margin-bottom: 20px; }
+.portal-plan-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+@media (max-width: 700px) { .portal-plan-columns { grid-template-columns: 1fr; } }
+.portal-plan-col h3 { font-size: 15px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: baseline; gap: 10px; }
+.portal-plan-col h3 span { font-size: 12px; font-weight: 500; color: var(--portal-muted); letter-spacing: .3px; }
+.portal-plan-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.portal-plan-table th { text-align: left; font-weight: 600; font-size: 12px; letter-spacing: .5px; color: var(--portal-muted); border-bottom: 1px solid var(--portal-line); padding: 6px 10px 6px 0; }
+.portal-plan-table th:last-child, .portal-plan-table td:last-child { text-align: right; padding-right: 0; }
+.portal-plan-table td { padding: 9px 10px 9px 0; border-bottom: 1px solid #f0f0eb; }
+.portal-plan-table tr:last-child td { border-bottom: none; }
+.portal-plan-total { display: flex; justify-content: space-between; padding: 12px 0 0; border-top: 2px solid var(--portal-green); margin-top: 6px; font-size: 15px; }
+.portal-plan-total strong { font-weight: 700; }
+.portal-plan-empty { color: var(--portal-muted); font-size: 13px; padding: 16px 0; }
 .portal-cash-summary { margin-bottom: 36px; padding: 26px; background: #e9eddf; border: 1px solid #d6dfcb; border-radius: 8px; }
 .portal-cash-summary .portal-section-title { margin-bottom: 20px; }
 .portal-cash-summary > .portal-help { margin: 16px 0 0; }

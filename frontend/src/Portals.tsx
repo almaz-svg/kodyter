@@ -1,7 +1,7 @@
 ﻿import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, CalendarDays, MessageCircle, PackageX, ArrowRight, Banknote, Check, ChefHat, ChevronRight, CircleCheck, Crop, Download, FileText, FlaskConical, Image as ImageIcon, Settings, Upload, Clock3, HandCoins, Copy, Eye, EyeOff, KeyRound, Mail, Sparkles, LayoutGrid, LockKeyhole, MapPin, Package, Pencil, Phone, Plus, RefreshCw, Search, ShoppingBag, Store, Trash2, Truck, UserRound, Wallet, X } from 'lucide-react';
-import { api, ApiError, money, statusLabel, statusSteps, type User, type Product, type Category, type Order, type AvailableOrder, type TeamOrders, type CashierSummary, type CashierShift, type AdminOverview, type Debts, type DebtOrder, type MyDebt } from './lib';
+import { api, ApiError, money, statusLabel, statusSteps, type User, type Product, type Category, type Order, type AvailableOrder, type TeamOrders, type CashierSummary, type CashierShift, type OrderPlan, type AdminOverview, type Debts, type DebtOrder, type MyDebt } from './lib';
 import { LazyImage, PhoneInput, phoneDigits, formatPhone } from './ui';
 import { uploadProductPhoto } from './imageUpload';
 import { CATEGORY_PHOTO_ASPECT, PhotoCropper } from './photoCropper';
@@ -350,6 +350,8 @@ function OrdersPanel({ user }: { user: User }) {
   const shift = useRemote<CashierShift>(isCashier ? '/cashier/shift/' : null, true);
   const [shiftBusy, setShiftBusy] = useState(false);
   const [shiftError, setShiftError] = useState('');
+  const [showPlan, setShowPlan] = useState(false);
+  const plan = useRemote<OrderPlan>(isCashier && showPlan ? '/cashier/order-plan/' : null);
   const toggleShift = async () => {
     setShiftBusy(true); setShiftError('');
     try {
@@ -433,6 +435,7 @@ function OrdersPanel({ user }: { user: User }) {
           <div><p className="portal-eyebrow">СМЕНА ОТКРЫТА</p><p>Начата в {new Date(shift.data.started_at!).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</p></div>
           <div className="portal-shift-actions">
             {shiftError && <span className="portal-shift-error">{shiftError}</span>}
+            <button type="button" className="portal-button portal-button-outline portal-shift-plan" onClick={() => setShowPlan(v => !v)}><LayoutGrid size={16} aria-hidden="true" />{showPlan ? 'Скрыть план' : 'План заказа'}</button>
             <button type="button" className="portal-button portal-button-outline portal-shift-end" disabled={shiftBusy} onClick={toggleShift}>{shiftBusy ? 'Закрываем…' : 'Закончить смену'}</button>
           </div>
         </div>
@@ -445,6 +448,30 @@ function OrdersPanel({ user }: { user: User }) {
           </div>
         </div>
       )}
+    </section>}
+    {isCashier && showPlan && shift.data?.active && <section className="portal-order-plan" aria-label="План заказа">
+      <div className="portal-section-title"><div><p className="portal-eyebrow">ПРОИЗВОДСТВЕННЫЙ ПЛАН</p><h2>План заказа</h2></div><LayoutGrid size={26} aria-hidden="true" /></div>
+      <ErrorNotice message={plan.error} retry={plan.retry} />
+      {plan.loading ? <p role="status" className="portal-help">Считаем заказы…</p> : plan.data && <div className="portal-plan-columns">
+        <div className="portal-plan-col">
+          <h3>Заказы на сегодня<span>{new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${plan.data.today.date}T12:00:00Z`))}</span></h3>
+          {plan.data.today.items.length ? <>
+            <table className="portal-plan-table"><thead><tr><th>Наименование</th><th>Количество</th></tr></thead><tbody>
+              {plan.data.today.items.map(item => <tr key={item.name}><td>{item.name}</td><td>{item.quantity} шт.</td></tr>)}
+            </tbody></table>
+            <div className="portal-plan-total"><span>Всего:</span><strong>{plan.data.today.items.reduce((sum, item) => sum + item.quantity, 0)} шт.</strong></div>
+          </> : <p className="portal-plan-empty">Нет активных заказов на сегодня.</p>}
+        </div>
+        <div className="portal-plan-col">
+          <h3>Заказы на завтра утром<span>{new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${plan.data.tomorrow.date}T12:00:00Z`))}</span></h3>
+          {plan.data.tomorrow.items.length ? <>
+            <table className="portal-plan-table"><thead><tr><th>Наименование</th><th>Количество</th></tr></thead><tbody>
+              {plan.data.tomorrow.items.map(item => <tr key={item.name}><td>{item.name}</td><td>{item.quantity} шт.</td></tr>)}
+            </tbody></table>
+            <div className="portal-plan-total"><span>Всего:</span><strong>{plan.data.tomorrow.items.reduce((sum, item) => sum + item.quantity, 0)} шт.</strong></div>
+          </> : <p className="portal-plan-empty">Нет ночных заказов на завтра.</p>}
+        </div>
+      </div>}
     </section>}
     {isCashier && !shift.data?.active && !shift.loading ? null : isCashier && <section className="portal-cash-summary" aria-label="Сводка кассы">
       <div className="portal-section-title"><div><p className="portal-eyebrow">НАЛИЧНЫЕ ПОД КОНТРОЛЕМ</p><h2>Касса {summaryTitle}</h2></div><Banknote size={26} aria-hidden="true" /></div>
