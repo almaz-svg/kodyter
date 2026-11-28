@@ -163,7 +163,7 @@ function CashierPlanPanel() {
     <ErrorNotice message={plan.error} retry={plan.retry} />
     {plan.loading ? <p role="status" className="portal-help">Считаем заказы…</p> : plan.data && <div className="portal-plan-columns">
       <div className="portal-plan-col">
-        <h3>Заказы на сегодня<span>{dayLabel(plan.data.today.date)}</span></h3>
+        <div className="portal-plan-col-head"><h3>Заказы на сегодня</h3><p>{dayLabel(plan.data.today.date)}</p></div>
         {plan.data.today.items.length ? <>
           <table className="portal-plan-table"><thead><tr><th>Наименование</th><th>Количество</th></tr></thead><tbody>
             {plan.data.today.items.map(item => <tr key={item.name}><td>{item.name}</td><td>{item.quantity} шт.</td></tr>)}
@@ -172,7 +172,7 @@ function CashierPlanPanel() {
         </> : <p className="portal-plan-empty">Нет активных заказов на сегодня.</p>}
       </div>
       <div className="portal-plan-col">
-        <h3>Заказы на завтра утром<span>{dayLabel(plan.data.tomorrow.date)}</span></h3>
+        <div className="portal-plan-col-head"><h3>Заказы на завтра утром</h3><p>{dayLabel(plan.data.tomorrow.date)}</p></div>
         {plan.data.tomorrow.items.length ? <>
           <table className="portal-plan-table"><thead><tr><th>Наименование</th><th>Количество</th></tr></thead><tbody>
             {plan.data.tomorrow.items.map(item => <tr key={item.name}><td>{item.name}</td><td>{item.quantity} шт.</td></tr>)}
