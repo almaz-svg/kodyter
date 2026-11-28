@@ -163,7 +163,7 @@ function CashierPlanPanel() {
     <ErrorNotice message={plan.error} retry={plan.retry} />
     {plan.loading ? <p role="status" className="portal-help">Считаем заказы…</p> : plan.data && <div className="portal-plan-columns">
       <div className="portal-plan-col">
-        <div className="portal-plan-col-head"><h3>Заказы на сегодня</h3><p>{dayLabel(plan.data.today.date)}{plan.data.today.after_cutoff && <span className="portal-plan-cutoff"> · новые заказы идут в завтра</span>}</p></div>
+        <div className="portal-plan-col-head"><h3>Заказы на сегодня</h3><p>{dayLabel(plan.data.today.date)}</p></div>
         {plan.data.today.items.length ? <>
           <table className="portal-plan-table"><thead><tr><th>Наименование</th><th>Количество</th></tr></thead><tbody>
             {plan.data.today.items.map(item => <tr key={item.name}><td>{item.name}</td><td>{item.quantity} шт.</td></tr>)}
