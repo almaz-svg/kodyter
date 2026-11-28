@@ -8,7 +8,7 @@ import { CATEGORY_PHOTO_ASPECT, PhotoCropper } from './photoCropper';
 import './portals.css';
 
 type Props = { user: User; onUserChange: (user: User) => void };
-type Tab = 'orders' | 'kitchen' | 'products' | 'categories' | 'couriers' | 'cashiers' | 'pastry' | 'businesses' | 'cash' | 'debts' | 'profile';
+type Tab = 'orders' | 'kitchen' | 'products' | 'categories' | 'couriers' | 'cashiers' | 'pastry' | 'businesses' | 'cash' | 'debts' | 'profile' | 'plan';
 const terminal = (order: Order) => ['DELIVERED', 'CANCELLED'].includes(order.status);
 const dateTime = (value: string) => new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
 const failure = (error: unknown) => error instanceof Error ? error.message : 'Не удалось выполнить запрос. Проверьте подключение и попробуйте ещё раз.';
@@ -131,7 +131,7 @@ export default function Portals({ user, onUserChange }: Props) {
   const isPastry = user.role === 'PASTRY';
   const tabs: { value: Tab; name: string; icon: ReactNode }[] = isAdmin
     ? [{ value: 'orders', name: 'Заказы', icon: <ShoppingBag size={18} aria-hidden="true" /> }, { value: 'kitchen', name: 'Кухня', icon: <ChefHat size={18} aria-hidden="true" /> }, { value: 'products', name: 'Товары', icon: <Package size={18} aria-hidden="true" /> }, { value: 'categories', name: 'Категории', icon: <LayoutGrid size={18} aria-hidden="true" /> }, { value: 'pastry', name: 'Кондитеры', icon: <ChefHat size={18} aria-hidden="true" /> }, { value: 'couriers', name: 'Курьеры', icon: <Truck size={18} aria-hidden="true" /> }, { value: 'cashiers', name: 'Кассиры', icon: <Banknote size={18} aria-hidden="true" /> }, { value: 'cash', name: 'Касса', icon: <Wallet size={18} aria-hidden="true" /> }, { value: 'debts', name: 'Долг', icon: <HandCoins size={18} aria-hidden="true" /> }, { value: 'businesses', name: 'Заведения', icon: <Store size={18} aria-hidden="true" /> }]
-    : [...(isPastry ? [{ value: 'kitchen' as Tab, name: 'Кухня', icon: <ChefHat size={18} aria-hidden="true" /> }] : []), { value: 'orders', name: isCourier ? 'Доставки' : isCashier ? 'Заказы и касса' : isPastry ? 'Все заказы' : 'Мои заказы', icon: isPastry ? <ChefHat size={18} aria-hidden="true" /> : isCourier ? <Truck size={18} aria-hidden="true" /> : isCashier ? <Banknote size={18} aria-hidden="true" /> : <ShoppingBag size={18} aria-hidden="true" /> }, ...(isCourier ? [{ value: 'debts' as Tab, name: 'Долг', icon: <HandCoins size={18} aria-hidden="true" /> }] : []), { value: 'profile', name: 'Личные данные', icon: <UserRound size={18} aria-hidden="true" /> }];
+    : [...(isPastry ? [{ value: 'kitchen' as Tab, name: 'Кухня', icon: <ChefHat size={18} aria-hidden="true" /> }] : []), { value: 'orders', name: isCourier ? 'Доставки' : isCashier ? 'Заказы и касса' : isPastry ? 'Все заказы' : 'Мои заказы', icon: isPastry ? <ChefHat size={18} aria-hidden="true" /> : isCourier ? <Truck size={18} aria-hidden="true" /> : isCashier ? <Banknote size={18} aria-hidden="true" /> : <ShoppingBag size={18} aria-hidden="true" /> }, ...(isCashier ? [{ value: 'plan' as Tab, name: 'План заказа', icon: <LayoutGrid size={18} aria-hidden="true" /> }] : []), ...(isCourier ? [{ value: 'debts' as Tab, name: 'Долг', icon: <HandCoins size={18} aria-hidden="true" /> }] : []), { value: 'profile', name: 'Личные данные', icon: <UserRound size={18} aria-hidden="true" /> }];
   const myDebt = useRemote<MyDebt>(user.role === 'CUSTOMER' ? '/debts/mine/' : null, true);
   return <main className="portal">
     <div className="portal-heading"><div>
@@ -152,7 +152,36 @@ export default function Portals({ user, onUserChange }: Props) {
     {isAdmin && tab === 'pastry' && <StaffPanel key="pastry" kind="pastry-chefs" />}
     {isAdmin && tab === 'cash' && <CashPanel />}
     {(isAdmin || isCourier) && tab === 'debts' && <DebtsPanel user={user} />}
+    {isCashier && tab === 'plan' && <CashierPlanPanel />}
   </main>;
+}
+function CashierPlanPanel() {
+  const plan = useRemote<OrderPlan>('/cashier/order-plan/');
+  const dayLabel = (date: string) => new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
+  return <section className="portal-order-plan" aria-label="План заказа">
+    <div className="portal-section-title"><div><p className="portal-eyebrow">ПРОИЗВОДСТВЕННЫЙ ПЛАН</p><h2>План заказа</h2></div><LayoutGrid size={26} aria-hidden="true" /></div>
+    <ErrorNotice message={plan.error} retry={plan.retry} />
+    {plan.loading ? <p role="status" className="portal-help">Считаем заказы…</p> : plan.data && <div className="portal-plan-columns">
+      <div className="portal-plan-col">
+        <h3>Заказы на сегодня<span>{dayLabel(plan.data.today.date)}</span></h3>
+        {plan.data.today.items.length ? <>
+          <table className="portal-plan-table"><thead><tr><th>Наименование</th><th>Количество</th></tr></thead><tbody>
+            {plan.data.today.items.map(item => <tr key={item.name}><td>{item.name}</td><td>{item.quantity} шт.</td></tr>)}
+          </tbody></table>
+          <div className="portal-plan-total"><span>Всего:</span><strong>{plan.data.today.items.reduce((sum, item) => sum + item.quantity, 0)} шт.</strong></div>
+        </> : <p className="portal-plan-empty">Нет активных заказов на сегодня.</p>}
+      </div>
+      <div className="portal-plan-col">
+        <h3>Заказы на завтра утром<span>{dayLabel(plan.data.tomorrow.date)}</span></h3>
+        {plan.data.tomorrow.items.length ? <>
+          <table className="portal-plan-table"><thead><tr><th>Наименование</th><th>Количество</th></tr></thead><tbody>
+            {plan.data.tomorrow.items.map(item => <tr key={item.name}><td>{item.name}</td><td>{item.quantity} шт.</td></tr>)}
+          </tbody></table>
+          <div className="portal-plan-total"><span>Всего:</span><strong>{plan.data.tomorrow.items.reduce((sum, item) => sum + item.quantity, 0)} шт.</strong></div>
+        </> : <p className="portal-plan-empty">Нет ночных заказов на завтра.</p>}
+      </div>
+    </div>}
+  </section>;
 }
 function Profile({ user, onUserChange }: Props) {
   const [name, setName] = useState(user.name);
@@ -350,8 +379,6 @@ function OrdersPanel({ user }: { user: User }) {
   const shift = useRemote<CashierShift>(isCashier ? '/cashier/shift/' : null, true);
   const [shiftBusy, setShiftBusy] = useState(false);
   const [shiftError, setShiftError] = useState('');
-  const [showPlan, setShowPlan] = useState(false);
-  const plan = useRemote<OrderPlan>(isCashier && showPlan ? '/cashier/order-plan/' : null);
   const toggleShift = async () => {
     setShiftBusy(true); setShiftError('');
     try {
@@ -435,7 +462,6 @@ function OrdersPanel({ user }: { user: User }) {
           <div><p className="portal-eyebrow">СМЕНА ОТКРЫТА</p><p>Начата в {new Date(shift.data.started_at!).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</p></div>
           <div className="portal-shift-actions">
             {shiftError && <span className="portal-shift-error">{shiftError}</span>}
-            <button type="button" className="portal-button portal-button-outline portal-shift-plan" onClick={() => setShowPlan(v => !v)}><LayoutGrid size={16} aria-hidden="true" />{showPlan ? 'Скрыть план' : 'План заказа'}</button>
             <button type="button" className="portal-button portal-button-outline portal-shift-end" disabled={shiftBusy} onClick={toggleShift}>{shiftBusy ? 'Закрываем…' : 'Закончить смену'}</button>
           </div>
         </div>
@@ -448,30 +474,6 @@ function OrdersPanel({ user }: { user: User }) {
           </div>
         </div>
       )}
-    </section>}
-    {isCashier && showPlan && shift.data?.active && <section className="portal-order-plan" aria-label="План заказа">
-      <div className="portal-section-title"><div><p className="portal-eyebrow">ПРОИЗВОДСТВЕННЫЙ ПЛАН</p><h2>План заказа</h2></div><LayoutGrid size={26} aria-hidden="true" /></div>
-      <ErrorNotice message={plan.error} retry={plan.retry} />
-      {plan.loading ? <p role="status" className="portal-help">Считаем заказы…</p> : plan.data && <div className="portal-plan-columns">
-        <div className="portal-plan-col">
-          <h3>Заказы на сегодня<span>{new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${plan.data.today.date}T12:00:00Z`))}</span></h3>
-          {plan.data.today.items.length ? <>
-            <table className="portal-plan-table"><thead><tr><th>Наименование</th><th>Количество</th></tr></thead><tbody>
-              {plan.data.today.items.map(item => <tr key={item.name}><td>{item.name}</td><td>{item.quantity} шт.</td></tr>)}
-            </tbody></table>
-            <div className="portal-plan-total"><span>Всего:</span><strong>{plan.data.today.items.reduce((sum, item) => sum + item.quantity, 0)} шт.</strong></div>
-          </> : <p className="portal-plan-empty">Нет активных заказов на сегодня.</p>}
-        </div>
-        <div className="portal-plan-col">
-          <h3>Заказы на завтра утром<span>{new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${plan.data.tomorrow.date}T12:00:00Z`))}</span></h3>
-          {plan.data.tomorrow.items.length ? <>
-            <table className="portal-plan-table"><thead><tr><th>Наименование</th><th>Количество</th></tr></thead><tbody>
-              {plan.data.tomorrow.items.map(item => <tr key={item.name}><td>{item.name}</td><td>{item.quantity} шт.</td></tr>)}
-            </tbody></table>
-            <div className="portal-plan-total"><span>Всего:</span><strong>{plan.data.tomorrow.items.reduce((sum, item) => sum + item.quantity, 0)} шт.</strong></div>
-          </> : <p className="portal-plan-empty">Нет ночных заказов на завтра.</p>}
-        </div>
-      </div>}
     </section>}
     {isCashier && !shift.data?.active && !shift.loading ? null : isCashier && <section className="portal-cash-summary" aria-label="Сводка кассы">
       <div className="portal-section-title"><div><p className="portal-eyebrow">НАЛИЧНЫЕ ПОД КОНТРОЛЕМ</p><h2>Касса {summaryTitle}</h2></div><Banknote size={26} aria-hidden="true" /></div>
