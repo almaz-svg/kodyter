@@ -143,7 +143,7 @@ export default function Portals({ user, onUserChange }: Props) {
     <nav className={`portal-tabs ${isAdmin ? 'portal-admin-tabs' : ''}`} aria-label="Разделы личного кабинета">{tabs.map(item => <button type="button" key={item.value} className={tab === item.value ? 'active' : ''} aria-current={tab === item.value ? 'page' : undefined} onClick={() => setTab(item.value)}>{item.icon}{item.name}</button>)}</nav>
     {tab === 'orders' && <OrdersPanel user={user} />}
     {tab === 'kitchen' && (isAdmin || isPastry) && <KitchenPanel user={user} />}
-    {tab === 'profile' && <Profile user={user} onUserChange={onUserChange} />}
+    {tab === 'profile' && <Profile user={user} onUserChange={onUserChange} readOnly={isCashier || isPastry} />}
     {isAdmin && tab === 'products' && <ProductsPanel />}
     {isAdmin && tab === 'categories' && <CategoriesPanel />}
     {isAdmin && tab === 'couriers' && <StaffPanel key="couriers" kind="couriers" />}
@@ -183,7 +183,7 @@ function CashierPlanPanel() {
     </div>}
   </section>;
 }
-function Profile({ user, onUserChange }: Props) {
+function Profile({ user, onUserChange, readOnly = false }: Props & { readOnly?: boolean }) {
   const [name, setName] = useState(user.name);
   const [phone, setPhone] = useState(phoneDigits(user.phone));
   const [error, setError] = useState('');
@@ -223,7 +223,8 @@ function Profile({ user, onUserChange }: Props) {
       <span className="profile-wholesale-icon" aria-hidden="true"><Sparkles size={20} /></span>
       <div><strong>Для вашего заведения открыты оптовые цены</strong><p>Оптовая цена применяется, когда в заказе достаточно штук одного товара — с какого количества, написано у каждого товара в каталоге. В корзине она подставится сама, а обычная цена будет зачёркнута.</p></div>
     </div>}
-    <form onSubmit={save} className="portal-form profile-form"><fieldset className="portal-form-fields" disabled={busy}>
+    {readOnly && <div className="profile-readonly-notice"><LockKeyhole size={16} aria-hidden="true" /><span>Данные изменяет только администратор. Обратитесь к нему, если нужно что-то исправить.</span></div>}
+    <form onSubmit={save} className="portal-form profile-form"><fieldset className="portal-form-fields" disabled={busy || readOnly}>
       <div className="profile-section-head"><h3>{isBusiness ? 'Контакты заведения' : 'Личные данные'}</h3><p>{isBusiness ? 'По этим данным курьер и пекарня свяжутся с вами по заказам.' : user.role === 'CUSTOMER' ? 'По этим данным курьер свяжется с вами при доставке.' : 'По этим данным с вами свяжется администратор.'}</p></div>
       <div className="profile-fields">
         <label><span className="profile-label"><UserRound size={15} aria-hidden="true" />{isBusiness ? 'Имя контактного лица' : 'Имя'}</span><input value={name} onChange={e => { setName(e.target.value); setSaved(false); }} required maxLength={120} autoComplete="name" placeholder="Как к вам обращаться" /></label>
@@ -233,11 +234,11 @@ function Profile({ user, onUserChange }: Props) {
         {isBusiness && <div className="profile-email"><span className="profile-email-icon" aria-hidden="true"><Store size={18} /></span><div><small>Название заведения</small><strong>{company}</strong></div><span className="profile-email-lock"><LockKeyhole size={13} aria-hidden="true" />Не меняется</span></div>}
         <div className="profile-email"><span className="profile-email-icon" aria-hidden="true"><Mail size={18} /></span><div><small>Электронная почта для входа</small><strong>{user.email}</strong></div><span className="profile-email-lock"><LockKeyhole size={13} aria-hidden="true" />Не меняется</span></div>
       </div>
-      <ErrorNotice message={error} />
+      {!readOnly && <><ErrorNotice message={error} />
       <div className="profile-actions">
         <button className="portal-button" disabled={busy || !name.trim() || !dirty}>{busy ? 'Сохраняем…' : 'Сохранить изменения'}<ArrowRight size={17} aria-hidden="true" /></button>
         {saved && !dirty ? <p className="profile-saved" role="status"><Check size={16} aria-hidden="true" /> Сохранено</p> : dirty ? <p className="profile-dirty">Есть несохранённые изменения</p> : null}
-      </div>
+      </div></>}
     </fieldset></form>
   </section>;
 }

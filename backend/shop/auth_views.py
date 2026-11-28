@@ -17,7 +17,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import serializers
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
@@ -83,6 +83,10 @@ class MeView(APIView):
 
 class ProfileView(APIView):
     def patch(self, request):
+        if not request.user.is_authenticated:
+            raise PermissionDenied()
+        if request.user.role in ('CASHIER', 'PASTRY'):
+            raise PermissionDenied('Данные сотрудника может изменить только администратор.')
         serializer = UserSerializer(request.user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()

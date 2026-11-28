@@ -847,6 +847,7 @@
 .profile-email small { display: block; color: var(--portal-muted); font-size: 12px; }
 .profile-email strong { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .profile-email-lock { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; color: var(--portal-muted); font-size: 11px; }
+.profile-readonly-notice { display: flex; align-items: center; gap: 10px; background: #f5f0e6; border: 1px solid #e0d5bc; border-radius: 8px; padding: 13px 18px; margin-bottom: 24px; font-size: 13px; color: #6a5a35; }
 .profile-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 4px; }
 .profile-actions .portal-button { border-radius: 8px; min-height: 46px; padding: 11px 22px; }
 .profile-actions .portal-button:disabled { opacity: .45; cursor: default; }
