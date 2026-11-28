@@ -747,3 +747,5 @@
 .price-old{color:#9a9488;font-weight:500;font-size:.8em;text-decoration-thickness:1.5px}
 .price-tag-wrap.is-wholesale strong{color:#2f6b3f}
 .price-offer.is-applied{display:inline-flex!important;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;background:#e3efdd;color:#2f6b3f!important;font-size:12px!important}
+.form-field{margin-bottom:20px}.form-field label{margin-bottom:0}.field-error{display:block;color:#89482f;font-size:12px;margin-top:5px}
+.success-schedule{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px}.success-schedule span{color:#636754}.success-schedule strong{font-size:13px}

@@ -1,3 +1,5 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.conf import settings
@@ -237,7 +239,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ['id', 'number', 'created_at', 'status', 'recipient_name', 'phone', 'address', 'comment', 'subtotal', 'delivery_fee', 'total', 'courier', 'courier_name', 'courier_is_active', 'items', 'status_history', 'problems', 'cancellation_reason', 'payment_status', 'paid_at', 'paid_by', 'paid_by_name', 'on_credit', 'credit_at', 'credit_by_name', 'customer_id', 'customer_name', 'customer_company', 'credit_allowed']
+        fields = ['id', 'number', 'created_at', 'status', 'recipient_name', 'phone', 'address', 'comment', 'scheduled_date', 'scheduled_time', 'subtotal', 'delivery_fee', 'total', 'courier', 'courier_name', 'courier_is_active', 'items', 'status_history', 'problems', 'cancellation_reason', 'payment_status', 'paid_at', 'paid_by', 'paid_by_name', 'on_credit', 'credit_at', 'credit_by_name', 'customer_id', 'customer_name', 'customer_company', 'credit_allowed']
         read_only_fields = fields
 
 class CustomerStatusHistorySerializer(serializers.ModelSerializer):
@@ -268,7 +270,7 @@ class CustomerOrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ['id', 'number', 'created_at', 'status', 'recipient_name', 'phone', 'address', 'comment', 'subtotal', 'delivery_fee', 'total', 'courier', 'courier_name', 'items', 'status_history', 'problems', 'cancellation_reason', 'payment_status', 'paid_at', 'on_credit', 'credit_at']
+        fields = ['id', 'number', 'created_at', 'status', 'recipient_name', 'phone', 'address', 'comment', 'scheduled_date', 'scheduled_time', 'subtotal', 'delivery_fee', 'total', 'courier', 'courier_name', 'items', 'status_history', 'problems', 'cancellation_reason', 'payment_status', 'paid_at', 'on_credit', 'credit_at']
         read_only_fields = fields
 
 class AvailableItemSerializer(serializers.ModelSerializer):
@@ -342,6 +344,8 @@ class CheckoutSerializer(MarkupFreeMixin, serializers.Serializer):
     items = CheckoutItemSerializer(many=True, allow_empty=False, max_length=100)
     expected_delivery_fee = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
     idempotency_key = serializers.UUIDField()
+    scheduled_date = serializers.DateField(error_messages={'required': 'Укажите дату доставки.', 'invalid': 'Дата указана неверно.'})
+    scheduled_time = serializers.TimeField(error_messages={'required': 'Укажите время доставки.', 'invalid': 'Время указано неверно.'})
 
     def validate_phone(self, value):
         return validate_phone_number(value)
@@ -351,3 +355,17 @@ class CheckoutSerializer(MarkupFreeMixin, serializers.Serializer):
         if len(ids) != len(set(ids)):
             raise serializers.ValidationError('Объедините одинаковые товары в одну строку.')
         return items
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        BAKERY_TZ = ZoneInfo(settings.TIME_ZONE)
+        scheduled_date = attrs.get('scheduled_date')
+        scheduled_time = attrs.get('scheduled_time')
+        if scheduled_date and scheduled_time:
+            now_local = datetime.now(BAKERY_TZ)
+            if scheduled_date < now_local.date():
+                raise serializers.ValidationError({'scheduled_date': 'Дата получения не может быть в прошлом.'})
+            scheduled_aware = datetime.combine(scheduled_date, scheduled_time).replace(tzinfo=BAKERY_TZ)
+            if scheduled_aware <= now_local:
+                raise serializers.ValidationError({'scheduled_time': 'Время получения не может быть в прошлом. Выберите время в будущем.'})
+        return attrs

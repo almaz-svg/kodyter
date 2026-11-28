@@ -323,6 +323,16 @@ export function ResetPassword() {
   );
 }
 
+// Returns today's date as YYYY-MM-DD in the bakery's timezone (Asia/Qyzylorda).
+function kzToday() {
+  return new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Qyzylorda',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+}
+// Returns HH:MM of current time in Asia/Qyzylorda, safe for <input type="time" min=…>.
+function kzNowTime() {
+  const p = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Qyzylorda',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+  return `${p.find(x=>x.type==='hour')!.value}:${p.find(x=>x.type==='minute')!.value}`;
+}
+
 /* ── Checkout ─────────────────────────────────────────────────────────── */
 export function Checkout() {
   const {user,cart,total,settings,settingsError,refreshSettings,replaceCart,clear,storageWarning,reportStorageFailure} = useShop();
@@ -341,9 +351,14 @@ export function Checkout() {
   const [recipient,setRecipient] = useState(user?.name||'');
   const [phone,setPhone] = useState(phoneDigits(user?.phone));
   const [address,setAddress] = useState('');
+  const [scheduledDate,setScheduledDate] = useState('');
+  const [scheduledDateError,setScheduledDateError] = useState('');
+  const [scheduledTime,setScheduledTime] = useState('');
+  const [scheduledTimeError,setScheduledTimeError] = useState('');
   const [comment,setComment] = useState('');
   const [attempt,setAttempt] = useState(() => getCheckoutKey());
   const key = attempt.key;
+  const checkoutToday = kzToday();
 
   useEffect(() => { if (!attempt.persisted) reportStorageFailure(); }, [attempt.persisted,reportStorageFailure]);
 
@@ -366,10 +381,14 @@ export function Checkout() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    let valid = true;
+    if (!scheduledDate) { setScheduledDateError('Выберите дату доставки.'); valid = false; }
+    if (!scheduledTime) { setScheduledTimeError('Выберите время доставки.'); valid = false; }
+    if (!valid) return;
     if (busy||refreshing||!catalogReady||recovery||!settings||!cashAccepted||(changed&&!reviewAccepted)||cart.some(item=>!item.product.is_available)) return;
     setBusy(true); setError('');
     try {
-      const order = await api<Order>('/orders/', {method:'POST', body:JSON.stringify({recipient_name:recipient,phone:formatPhone(phone),address,comment,items:cart.map(x=>({product_id:x.product.id,quantity:x.quantity,expected_price:unitPrice(x.product,x.quantity).toFixed(2)})),expected_delivery_fee:settings.delivery_fee,idempotency_key:key})});
+      const order = await api<Order>('/orders/', {method:'POST', body:JSON.stringify({recipient_name:recipient,phone:formatPhone(phone),address,comment,scheduled_date:scheduledDate,scheduled_time:scheduledTime,items:cart.map(x=>({product_id:x.product.id,quantity:x.quantity,expected_price:unitPrice(x.product,x.quantity).toFixed(2)})),expected_delivery_fee:settings.delivery_fee,idempotency_key:key})});
       setSuccess(order); clear();
       if (!clearCheckoutKey()) reportStorageFailure();
     } catch(e) {
@@ -402,6 +421,7 @@ export function Checkout() {
           <section className="success-receipt" aria-label={t.successDetails}>
             <header><ShoppingBag size={22} strokeWidth={1.6} aria-hidden="true" /><h2>{t.successDetails}</h2><Branch className="success-card-branch" /></header>
             {success.items?.length > 0 && <ul className="success-items">{success.items.map(item => <li key={item.id}><div className="success-item-photo">{item.image ? <LazyImage src={item.image} alt="" /> : <Croissant size={22} strokeWidth={1.4} aria-hidden="true" />}</div><span>{item.name}</span><b>{item.quantity} {t.cartPieces}</b><strong>{money(Number(item.price) * item.quantity)}</strong></li>)}</ul>}
+            {success.scheduled_date && <div className="success-schedule"><span>{t.checkoutDeliveryDate}</span><strong>{new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(success.scheduled_date+'T12:00:00Z'))}{success.scheduled_time ? `, ${success.scheduled_time.slice(0,5)}` : ''}</strong></div>}
             <div className="success-total"><span>{t.successTotalLabel}</span><strong>{money(success.total)}</strong></div>
             <small className="success-pay"><Truck size={18} strokeWidth={1.6} aria-hidden="true" />{t.successPayNote}</small>
           </section>
@@ -431,6 +451,16 @@ export function Checkout() {
             <div className="checkout-card">
             <div className="checkout-step"><span>{t.checkoutStep2}</span><h2>{t.checkoutStep2Title}</h2></div>
             <label>{t.checkoutAddress}<input required name="address" autoComplete="street-address" minLength={5} maxLength={500} value={address} onChange={e=>setAddress(e.target.value)} placeholder={t.checkoutAddressPl}/></label>
+            <div className="form-grid">
+              <div className="form-field">
+                <label>{t.checkoutDeliveryDate}<input required type="date" value={scheduledDate} min={checkoutToday} onChange={e=>{setScheduledDate(e.target.value);setScheduledDateError('');}}/></label>
+                {scheduledDateError && <span className="field-error" role="alert">{scheduledDateError}</span>}
+              </div>
+              <div className="form-field">
+                <label>{t.checkoutDeliveryTime}<input required type="time" value={scheduledTime} {...(scheduledDate===checkoutToday ? {min:kzNowTime()} : {})} onChange={e=>{setScheduledTime(e.target.value);setScheduledTimeError('');}}/></label>
+                {scheduledTimeError && <span className="field-error" role="alert">{scheduledTimeError}</span>}
+              </div>
+            </div>
             <label>{t.checkoutComment}<textarea value={comment} maxLength={2000} onChange={e=>setComment(e.target.value)} placeholder={t.checkoutCommentPl} rows={3}/></label>
             <div className="delivery-note">
               <Truck size={22} aria-hidden="true" />

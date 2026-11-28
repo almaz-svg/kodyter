@@ -212,6 +212,8 @@ export interface Translations {
   checkoutAddressPl: string;
   checkoutComment: string;
   checkoutCommentPl: string;
+  checkoutDeliveryDate: string;
+  checkoutDeliveryTime: string;
   checkoutDeliveryNote: string;
   checkoutDeliveryDemo: string;
   deliverySeparate: string;
@@ -440,6 +442,7 @@ const kz: Translations = {
   checkoutName:'Алушының аты', checkoutNamePlaceholder:'Сіздің атыңыз',
   checkoutPhone:'Телефон', checkoutPhonePlaceholder:'+7 (___) ___ __ __', authPhoneHint:'Халықаралық форматта енгізіңіз, мысалы +7 701 123 45 67',
   checkoutAddress:'Жеткізу мекен-жайы', checkoutAddressPl:'Қала, көше, үй, пәтер',
+  checkoutDeliveryDate:'Жеткізу күні', checkoutDeliveryTime:'Жеткізу уақыты',
   checkoutComment:'Пікір',
   checkoutCommentPl:'Кіреберіс, қабат, домофон немесе тапсырысқа тілектер',
   checkoutDeliveryNote:'Жеткізу бөлек төленеді', checkoutDeliveryDemo:'Құны мекенжай мен уақытқа байланысты, шамамен 1 500 ₸. Нақты соманы оператор тапсырысты растау кезінде айтады.', deliverySeparate:'бөлек төленеді',
@@ -642,6 +645,7 @@ const ru: Translations = {
   checkoutName:'Имя получателя', checkoutNamePlaceholder:'Ваше имя',
   checkoutPhone:'Телефон', checkoutPhonePlaceholder:'+7 (___) ___ __ __', authPhoneHint:'Укажите телефон в формате +7 701 123 45 67',
   checkoutAddress:'Адрес доставки', checkoutAddressPl:'Город, улица, дом, квартира',
+  checkoutDeliveryDate:'Дата доставки', checkoutDeliveryTime:'Время доставки',
   checkoutComment:'Комментарий',
   checkoutCommentPl:'Подъезд, этаж, домофон или пожелания к заказу',
   checkoutDeliveryNote:'Доставка оплачивается отдельно', checkoutDeliveryDemo:'Стоимость зависит от адреса и времени, ориентировочно около 1 500 ₸. Точную сумму оператор назовёт при подтверждении заказа.', deliverySeparate:'оплачивается отдельно',
@@ -844,6 +848,7 @@ const en: Translations = {
   checkoutName:'Recipient name', checkoutNamePlaceholder:'Your name',
   checkoutPhone:'Phone', checkoutPhonePlaceholder:'+7 (___) ___ __ __', authPhoneHint:'Enter the phone in international format, e.g. +7 701 123 45 67',
   checkoutAddress:'Delivery address', checkoutAddressPl:'City, street, house, apt',
+  checkoutDeliveryDate:'Delivery date', checkoutDeliveryTime:'Delivery time',
   checkoutComment:'Comment',
   checkoutCommentPl:'Entrance, floor, intercom or order notes',
   checkoutDeliveryNote:'Delivery is paid separately', checkoutDeliveryDemo:'The price depends on the address and time, roughly 1 500 ₸. The operator will tell you the exact amount when confirming the order.', deliverySeparate:'paid separately',

@@ -120,6 +120,9 @@ class Order(models.Model):
     phone = models.CharField(max_length=30)
     address = models.CharField(max_length=500)
     comment = models.TextField(blank=True)
+    # Planned date and time the customer chose at checkout. Null for orders placed before this field existed.
+    scheduled_date = models.DateField(null=True, blank=True)
+    scheduled_time = models.TimeField(null=True, blank=True)
     subtotal = models.DecimalField(max_digits=14, decimal_places=2)
     delivery_fee = models.DecimalField(max_digits=10, decimal_places=2)
     total = models.DecimalField(max_digits=14, decimal_places=2)
