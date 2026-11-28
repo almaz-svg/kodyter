@@ -129,7 +129,7 @@ class Orders(APIView):
             subtotal += unit * item['quantity']
         # Money is Decimal end to end; the sum is fixed to kopecks so storage never has to round it.
         subtotal = subtotal.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-        order = Order.objects.create(customer=actor, recipient_name=data['recipient_name'], phone=data['phone'], address=data['address'], comment=data['comment'], subtotal=subtotal, delivery_fee=settings.DELIVERY_FEE, total=subtotal + settings.DELIVERY_FEE, idempotency_key=data['idempotency_key'], request_fingerprint=fingerprint)
+        order = Order.objects.create(customer=actor, recipient_name=data['recipient_name'], phone=data['phone'], address=data['address'], comment=data['comment'], scheduled_date=data['scheduled_date'], scheduled_time=data['scheduled_time'], subtotal=subtotal, delivery_fee=settings.DELIVERY_FEE, total=subtotal + settings.DELIVERY_FEE, idempotency_key=data['idempotency_key'], request_fingerprint=fingerprint)
         OrderItem.objects.bulk_create([OrderItem(order=order, product=products[item['product_id']], name=products[item['product_id']].name, price=unit_prices[item['product_id']], retail_price=products[item['product_id']].price, image=products[item['product_id']].image, quantity=item['quantity']) for item in items])
         StatusHistory.objects.create(order=order, from_status='', to_status='NEW', actor=actor, actor_name=actor.name)
         if dispatch_waiting_orders():
@@ -145,9 +145,9 @@ class Transition(APIView):
     @transaction.atomic
     def post(self, request, pk):
         order = locked_order(request.user, pk)
-        if request.user.role not in ('ADMIN', 'COURIER', 'PASTRY'):
+        if request.user.role not in ('ADMIN', 'CASHIER', 'COURIER', 'PASTRY'):
             raise PermissionDenied('Ваша роль не может менять статус заказа.')
-        actor = lock_active_actor(request.user, ('ADMIN', 'COURIER', 'PASTRY'))
+        actor = lock_active_actor(request.user, ('ADMIN', 'CASHIER', 'COURIER', 'PASTRY'))
         target = request.data.get('status')
         if target not in Order.Status.values:
             raise serializers.ValidationError({'status': 'Неизвестный статус.'})
@@ -163,7 +163,7 @@ class Transition(APIView):
             reason = serializers.CharField(max_length=2000).run_validation(request.data.get('reason'))
             order.cancellation_reason = reason
         else:
-            role_targets = {'ADMIN': ('CONFIRMED', 'PREPARING', 'READY'), 'PASTRY': ('CONFIRMED', 'PREPARING', 'READY'), 'COURIER': ('HANDED_OVER', 'IN_TRANSIT', 'DELIVERED')}
+            role_targets = {'ADMIN': ('CONFIRMED', 'PREPARING', 'READY'), 'CASHIER': ('CONFIRMED', 'PREPARING', 'READY'), 'PASTRY': ('CONFIRMED', 'PREPARING', 'READY'), 'COURIER': ('HANDED_OVER', 'IN_TRANSIT', 'DELIVERED')}
             if target not in role_targets.get(actor.role, ()):
                 raise PermissionDenied('Этот переход недоступен вашей роли.')
             next_state = {'NEW': 'CONFIRMED', 'CONFIRMED': 'PREPARING', 'PREPARING': 'READY', 'READY': 'HANDED_OVER', 'HANDED_OVER': 'IN_TRANSIT', 'IN_TRANSIT': 'DELIVERED'}
