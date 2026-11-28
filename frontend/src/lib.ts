@@ -24,7 +24,7 @@ export interface Debts {state:'open'|'paid'|'all';customers:DebtCustomer[];open_
 export interface MyDebt {total:string;count:number;orders:{id:number;number:string;total:string;credit_at:string|null}[]}
 export interface CashierShift { active: boolean; started_at?: string }
 export interface OrderPlanItem { name: string; quantity: number }
-export interface OrderPlan { today: { date: string; items: OrderPlanItem[] }; tomorrow: { date: string; items: OrderPlanItem[] } }
+export interface OrderPlan { today: { date: string; items: OrderPlanItem[]; after_cutoff: boolean }; tomorrow: { date: string; items: OrderPlanItem[] } }
 export interface CashierSummary {date:string;currency:'KZT';cash_received:number|string;paid_count:number;unpaid_delivered_total:number|string;unpaid_delivered_count:number;debt_total?:number|string;debt_count?:number;in_delivery_total?:number|string;in_delivery_count?:number;in_delivery_orders?:{id:number;number:string;status:string;total:string;address:string;courier_name:string}[];orders_total:number|string;orders_count:number;items_count:number;cancelled_count:number;pending_total?:number|string;pending_count?:number;debt_paid_total?:number|string;debt_paid_count?:number}
 export interface TeamOrder {customer_company?:string;id:number;number:string;status:Order['status'];created_at:string;total:number|string;address:string;items_count:number;courier:number;courier_name:string}
 export interface TeamOrders {orders:TeamOrder[];couriers:{id:number;name:string}[]}

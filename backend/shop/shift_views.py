@@ -42,13 +42,18 @@ class ShiftView(APIView):
         return Response({'active': False})
 
 
+# After this hour (local time), unscheduled orders shift to tomorrow's plan.
+PLAN_CUTOFF_HOUR = 18
+
 class OrderPlanView(APIView):
     def get(self, request):
         if not request.user.is_authenticated or request.user.role not in ('CASHIER', 'ADMIN'):
             raise PermissionDenied('Только кассир или администратор может просматривать план заказа.')
         from django.db import models as dj_models
-        today = timezone.localdate()
+        now_local = timezone.localtime()
+        today = now_local.date()
         tomorrow = today + datetime.timedelta(days=1)
+        after_cutoff = now_local.hour >= PLAN_CUTOFF_HOUR
         active_statuses = ('NEW', 'CONFIRMED', 'PREPARING', 'READY', 'HANDED_OVER', 'IN_TRANSIT')
 
         def aggregate_items(orders_qs):
@@ -61,20 +66,17 @@ class OrderPlanView(APIView):
             )
             return [{'name': r['name'], 'quantity': r['quantity']} for r in rows]
 
-        today_orders = Order.objects.filter(
-            status__in=active_statuses,
-        ).filter(
-            dj_models.Q(scheduled_date__isnull=True) | dj_models.Q(scheduled_date=today)
-        )
-        tomorrow_orders = Order.objects.filter(
-            status__in=active_statuses,
-            scheduled_date=tomorrow,
-        )
+        base = Order.objects.filter(status__in=active_statuses)
+        unscheduled = dj_models.Q(scheduled_date__isnull=True)
+        # Before cutoff: unscheduled orders are today's; after: they belong to tomorrow.
+        today_orders = base.filter(dj_models.Q(scheduled_date=today) | (unscheduled if not after_cutoff else dj_models.Q(pk__in=[])))
+        tomorrow_orders = base.filter(dj_models.Q(scheduled_date=tomorrow) | (unscheduled if after_cutoff else dj_models.Q(pk__in=[])))
 
         return Response({
             'today': {
                 'date': today.isoformat(),
                 'items': aggregate_items(today_orders),
+                'after_cutoff': after_cutoff,
             },
             'tomorrow': {
                 'date': tomorrow.isoformat(),
