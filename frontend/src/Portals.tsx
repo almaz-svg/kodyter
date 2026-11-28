@@ -1,7 +1,7 @@
 ﻿import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, CalendarDays, MessageCircle, PackageX, ArrowRight, Banknote, Check, ChefHat, ChevronRight, CircleCheck, Crop, Download, FileText, FlaskConical, Image as ImageIcon, Settings, Upload, Clock3, HandCoins, Copy, Eye, EyeOff, KeyRound, Mail, Sparkles, LayoutGrid, LockKeyhole, MapPin, Package, Pencil, Phone, Plus, RefreshCw, Search, ShoppingBag, Store, Trash2, Truck, UserRound, Wallet, X } from 'lucide-react';
-import { api, ApiError, money, statusLabel, statusSteps, type User, type Product, type Category, type Order, type AvailableOrder, type TeamOrders, type CashierSummary, type AdminOverview, type Debts, type DebtOrder, type MyDebt } from './lib';
+import { api, ApiError, money, statusLabel, statusSteps, type User, type Product, type Category, type Order, type AvailableOrder, type TeamOrders, type CashierSummary, type CashierShift, type AdminOverview, type Debts, type DebtOrder, type MyDebt } from './lib';
 import { LazyImage, PhoneInput, phoneDigits, formatPhone } from './ui';
 import { uploadProductPhoto } from './imageUpload';
 import { CATEGORY_PHOTO_ASPECT, PhotoCropper } from './photoCropper';
@@ -347,6 +347,17 @@ function OrdersPanel({ user }: { user: User }) {
   const summaryFrom = fromDate || toDate || localToday();
   const summaryTo = toDate && toDate >= summaryFrom ? toDate : summaryFrom;
   const summary = useRemote<CashierSummary>(isCashier ? `/cashier/summary/?date_from=${summaryFrom}&date_to=${summaryTo}` : null, true);
+  const shift = useRemote<CashierShift>(isCashier ? '/cashier/shift/' : null, true);
+  const [shiftBusy, setShiftBusy] = useState(false);
+  const [shiftError, setShiftError] = useState('');
+  const toggleShift = async () => {
+    setShiftBusy(true); setShiftError('');
+    try {
+      const result = await api<CashierShift>('/cashier/shift/', { method: shift.data?.active ? 'DELETE' : 'POST' });
+      shift.replace(result);
+    } catch (err) { setShiftError(failure(err)); }
+    finally { setShiftBusy(false); }
+  };
   const dayLabel = (value: string) => new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`));
   const summaryTitle = summaryFrom === summaryTo ? `за ${dayLabel(summaryFrom)}` : `с ${dayLabel(summaryFrom)} по ${dayLabel(summaryTo)}`;
   const overview = useRemote<AdminOverview>(isAdmin ? '/admin/overview/' : null, true);
@@ -416,7 +427,26 @@ function OrdersPanel({ user }: { user: User }) {
         <article><span>Не оплачены или в долгу</span><strong>{overview.data.unpaid_delivered}</strong><small>Доставлены без отметки об оплате. Долги — во вкладке «Долг».</small></article>
       </div>}
     </section>}
-    {isCashier && <section className="portal-cash-summary" aria-label="Сводка кассы">
+    {isCashier && <section className="portal-shift-banner" aria-label="Смена кассира">
+      {shift.loading ? null : shift.data?.active ? (
+        <div className="portal-shift-active">
+          <div><p className="portal-eyebrow">СМЕНА ОТКРЫТА</p><p>Начата в {new Date(shift.data.started_at!).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</p></div>
+          <div className="portal-shift-actions">
+            {shiftError && <span className="portal-shift-error">{shiftError}</span>}
+            <button type="button" className="portal-button portal-button-outline portal-shift-end" disabled={shiftBusy} onClick={toggleShift}>{shiftBusy ? 'Закрываем…' : 'Закончить смену'}</button>
+          </div>
+        </div>
+      ) : (
+        <div className="portal-shift-idle">
+          <div><p className="portal-eyebrow">СМЕНА НЕ ОТКРЫТА</p><p>Начните смену, чтобы подтверждать заказы и работать с кассой.</p></div>
+          <div className="portal-shift-actions">
+            {shiftError && <span className="portal-shift-error">{shiftError}</span>}
+            <button type="button" className="portal-button portal-shift-start" disabled={shiftBusy} onClick={toggleShift}>{shiftBusy ? 'Открываем…' : 'Начать смену'}</button>
+          </div>
+        </div>
+      )}
+    </section>}
+    {isCashier && !shift.data?.active && !shift.loading ? null : isCashier && <section className="portal-cash-summary" aria-label="Сводка кассы">
       <div className="portal-section-title"><div><p className="portal-eyebrow">НАЛИЧНЫЕ ПОД КОНТРОЛЕМ</p><h2>Касса {summaryTitle}</h2></div><Banknote size={26} aria-hidden="true" /></div>
       <ErrorNotice message={summary.error} retry={summary.retry} />
       {summary.loading ? <p role="status" className="portal-help">Загружаем сводку кассы…</p> : summary.data && <div className="portal-summary-grid">
@@ -434,7 +464,8 @@ function OrdersPanel({ user }: { user: User }) {
       <button type="button" className={view === 'team' ? 'active' : ''} aria-pressed={view === 'team'} onClick={() => chooseView('team')}>Заказы <span>{team.data?.orders.length || 0}</span></button>
     </div>}
     {(isCustomer || isPastry) && allOrders.length > 0 && <div className="portal-chip-filters" role="group" aria-label="Какие заказы показать">{([['all', 'Все заказы', <ShoppingBag size={15} aria-hidden="true" />], ['active', 'Активные', <Truck size={15} aria-hidden="true" />], ['done', 'Завершённые', <Check size={15} aria-hidden="true" />]] as const).map(([value, label, icon]) => <button type="button" key={value} className={customerView === value ? 'active' : ''} aria-pressed={customerView === value} onClick={() => { setCustomerView(value); setSelected(null); }}>{icon}{label}</button>)}</div>}
-    {(isAdmin || isCashier) && <div className={`portal-filters ${isCashier ? 'portal-cashier-filters' : ''}`}>
+    {isCashier && !shift.data?.active && !shift.loading && <div className="portal-shift-blocked"><p>Начните смену, чтобы видеть и подтверждать заказы.</p></div>}
+    {(isAdmin || isCashier) && (isAdmin || shift.data?.active) && <div className={`portal-filters ${isCashier ? 'portal-cashier-filters' : ''}`}>
       <label className="portal-search"><Search size={18} aria-hidden="true" /><input name="order-search" autoComplete="off" aria-label="Поиск по номеру заказа или телефону" placeholder="Номер заказа или телефон" value={search} onChange={e => setSearch(e.target.value)} /></label>
       <label><span>Статус</span><select value={filters.status} onChange={e => updateFilter('status', e.target.value)}><option value="">Все статусы</option>{(isAdmin ? adminStatusFilters : [...statusSteps, 'CANCELLED'].map(status => [status, statusLabel[status]])).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <div className="portal-date-range" role="group" aria-label="Период по дате создания заказа"><span>Период создания</span><div><input type="date" min="0001-01-01" max={dateInput.date_to || "9999-12-31"} aria-label="С даты" aria-invalid={dateInvalid || undefined} aria-describedby={dateInvalid ? 'portal-date-error' : undefined} value={dateInput.date_from} onChange={changeDate('date_from')} /><span aria-hidden="true">—</span><input type="date" min={dateInput.date_from || "0001-01-01"} max="9999-12-31" aria-label="По дату" aria-invalid={dateInvalid || undefined} aria-describedby={dateInvalid ? 'portal-date-error' : undefined} value={dateInput.date_to} onChange={changeDate('date_to')} /></div>{dateInvalid && <small id="portal-date-error" className="portal-danger-text">Укажите существующие даты; дата «по» не может быть раньше даты «с». Последний выбранный фильтр сохранён.</small>}</div>
@@ -460,7 +491,7 @@ function OrdersPanel({ user }: { user: User }) {
       </div>}
     </> : <>
       <ErrorNotice message={remote.error} retry={remote.retry} />{isAdmin && <ErrorNotice message={couriers.error} retry={couriers.retry} />}
-      {remote.loading ? <div className="portal-loading" role="status"><RefreshCw size={22} aria-hidden="true" /> Загружаем заказы…</div> : remote.data && <div className={`portal-orders-layout ${selected ? 'has-selection' : ''} ${!orders.length && !selected ? 'portal-empty-layout' : ''}`}>
+      {isCashier && !shift.data?.active && !shift.loading ? null : remote.loading ? <div className="portal-loading" role="status"><RefreshCw size={22} aria-hidden="true" /> Загружаем заказы…</div> : remote.data && <div className={`portal-orders-layout ${selected ? 'has-selection' : ''} ${!orders.length && !selected ? 'portal-empty-layout' : ''}`}>
         <div className="portal-order-list portal-order-list-fancy">{orders.length ? orders.map(order => <button type="button" key={order.id} className={`portal-order-card ${selected === order.id ? 'selected' : ''}`} aria-pressed={selected === order.id} onClick={() => setSelected(order.id)}>
           <div className="portal-order-card-top"><span className="portal-order-icon" aria-hidden="true"><Package size={20} strokeWidth={1.6} /></span><strong>Заказ №{order.number}</strong><ChevronRight size={19} aria-hidden="true" /></div><div className="portal-order-date"><span className="portal-order-label">Создан:</span> {dateTime(order.created_at)}</div>
           <div className="portal-order-badges"><Status status={order.status} customer={!isStaff} /><PaymentStatusLabel order={order} /></div>

@@ -5,6 +5,7 @@ from . import order_views as orders
 from . import staff_views as staff
 from . import upload_views as uploads
 from . import debt_views as debts
+from . import shift_views as shifts
 
 urlpatterns = [
     path('health/', catalog.Health.as_view()),
@@ -41,6 +42,7 @@ urlpatterns = [
     path('courier/team-orders/', staff.TeamOrders.as_view()),
     path('kitchen/prepared/', orders.KitchenPrepared.as_view()),
     path('admin/overview/', staff.AdminOverview.as_view()),
+    path('cashier/shift/', shifts.ShiftView.as_view()),
     path('cashier/summary/', staff.CashierSummary.as_view()),
     path('waybill/', staff.PeriodWaybill.as_view()),
     path('orders/', orders.Orders.as_view()),

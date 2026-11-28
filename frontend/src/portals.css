@@ -260,6 +260,19 @@
 .portal-order-badges { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
 .portal-status svg { flex-shrink: 0; }
 .portal-status.status-unpaid { color: #786344; background: #f2eadb; }
+.portal-shift-banner { margin-bottom: 20px; border-radius: 8px; overflow: hidden; }
+.portal-shift-idle, .portal-shift-active { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; flex-wrap: wrap; }
+.portal-shift-idle { background: #fff8ec; border: 1px solid #f0d89a; }
+.portal-shift-active { background: #edf4e9; border: 1px solid #c4d9b8; }
+.portal-shift-idle .portal-eyebrow { color: #8a6a1a; }
+.portal-shift-active .portal-eyebrow { color: #3d6b2f; }
+.portal-shift-idle p, .portal-shift-active p { margin: 0; font-size: 14px; color: #555; }
+.portal-shift-idle p:last-child, .portal-shift-active p:last-child { margin-top: 2px; }
+.portal-shift-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.portal-shift-error { font-size: 13px; color: #c0392b; }
+.portal-shift-start { background: var(--portal-green); border-color: var(--portal-green); color: #fff; white-space: nowrap; }
+.portal-shift-end { white-space: nowrap; }
+.portal-shift-blocked { padding: 24px; text-align: center; color: #888; font-size: 14px; }
 .portal-cash-summary { margin-bottom: 36px; padding: 26px; background: #e9eddf; border: 1px solid #d6dfcb; border-radius: 8px; }
 .portal-cash-summary .portal-section-title { margin-bottom: 20px; }
 .portal-cash-summary > .portal-help { margin: 16px 0 0; }

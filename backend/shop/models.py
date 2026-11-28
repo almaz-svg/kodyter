@@ -192,6 +192,14 @@ class Payment(models.Model):
         constraints = [models.CheckConstraint(condition=models.Q(amount__gte=0), name='payment_amount_nonnegative')]
 
 
+class CashierShift(models.Model):
+    cashier = models.ForeignKey(User, on_delete=models.PROTECT, related_name='shifts')
+    started_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-started_at']
+
 class PasswordResetCode(models.Model):
     """A six-digit code sent by email to reset a password. Only a keyed hash of the code is stored."""
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='password_reset_codes')

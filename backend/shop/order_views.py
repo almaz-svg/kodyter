@@ -148,6 +148,10 @@ class Transition(APIView):
         if request.user.role not in ('ADMIN', 'CASHIER', 'COURIER', 'PASTRY'):
             raise PermissionDenied('Ваша роль не может менять статус заказа.')
         actor = lock_active_actor(request.user, ('ADMIN', 'CASHIER', 'COURIER', 'PASTRY'))
+        if actor.role == 'CASHIER':
+            from .models import CashierShift
+            if not CashierShift.objects.filter(cashier=actor, ended_at__isnull=True).exists():
+                raise PermissionDenied('Начните смену, чтобы менять статусы заказов.')
         target = request.data.get('status')
         if target not in Order.Status.values:
             raise serializers.ValidationError({'status': 'Неизвестный статус.'})
